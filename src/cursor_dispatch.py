@@ -216,22 +216,39 @@ def run_task(prompt: str, workspace: str, model: Optional[str] = None,
 
         proc.wait(timeout=timeout)
         exit_code = proc.returncode
+        # stdout ループ終了後に stderr を読む (プロセスは終了済みなのでデッドロックしない, #1768)
+        stderr_output = ""
+        if proc.stderr is not None:
+            try:
+                stderr_output = proc.stderr.read() or ""
+            except (OSError, ValueError):
+                stderr_output = ""
 
     except subprocess.TimeoutExpired:
         proc.kill()
         raw_lines.append(json.dumps({"type": "error", "message": f"Timeout after {timeout}s"}))
         exit_code = -1
+        stderr_output = ""
     except Exception as e:
         raw_lines.append(json.dumps({"type": "error", "message": str(e)}))
         exit_code = -2
+        stderr_output = ""
 
     events = parse_events("\n".join(raw_lines))
+    # 即時失敗 (event 0 件 + 非ゼロ exit) のとき cursor-agent の stderr を表面化する (#1768)
+    if exit_code != 0 and len(events) == 0 and stderr_output.strip():
+        snippet = stderr_output.strip()[:500]
+        print(f"{prefix} [stderr] {snippet}", file=sys.stderr)
+        raw_lines.append(json.dumps({"type": "error", "message": f"cursor-agent stderr: {snippet}"}))
+        events = parse_events("\n".join(raw_lines))
+
     result = extract_result(events)
     result["success"] = exit_code == 0 and len(result["errors"]) == 0
     result["exit_code"] = exit_code
     result["log_file"] = str(log_file)
     result["event_count"] = len(events)
     result["task_id"] = tid
+    result["stderr"] = stderr_output.strip()[:1000]
 
     return result
 
@@ -241,21 +258,29 @@ def run_task(prompt: str, workspace: str, model: Optional[str] = None,
 # =============================================================================
 
 def run_parallel(tasks: List[dict], workspace: str, model: Optional[str] = None,
-                 force: bool = True, max_workers: int = 4, timeout: int = 600) -> dict:
+                 force: bool = True, max_workers: int = 2, timeout: int = 600,
+                 stagger_seconds: float = 4.0) -> dict:
     """
     Run multiple tasks in parallel.
 
     tasks: list of {"prompt": str, "task_id": str (optional)}
     Returns: {"results": [...], "summary": {...}}
+
+    cursor-agent は複数インスタンスを同時 spawn すると起動競合で即時失敗することがある
+    (#1768)。対策として (1) 投入を stagger する (2) max_workers 既定を 2 に下げる
+    (3) 即時失敗タスクを逐次リトライする。
     """
     results = []
-    print(f"[parallel] Dispatching {len(tasks)} tasks with max_workers={max_workers}", file=sys.stderr)
+    task_by_tid: Dict[str, str] = {}
+    print(f"[parallel] Dispatching {len(tasks)} tasks with max_workers={max_workers} "
+          f"stagger={stagger_seconds}s", file=sys.stderr)
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         future_map = {}
         for i, task in enumerate(tasks):
             prompt = task if isinstance(task, str) else task.get("prompt", "")
             tid = f"t{i}" if isinstance(task, str) else task.get("task_id", f"t{i}")
+            task_by_tid[tid] = prompt
             future = executor.submit(
                 run_task,
                 prompt=prompt,
@@ -266,6 +291,9 @@ def run_parallel(tasks: List[dict], workspace: str, model: Optional[str] = None,
                 task_id=tid,
             )
             future_map[future] = tid
+            # cursor-agent 同時起動の競合を避けるため投入を stagger する (#1768)
+            if i < len(tasks) - 1 and stagger_seconds > 0:
+                time.sleep(stagger_seconds)
 
         for future in as_completed(future_map):
             tid = future_map[future]
@@ -280,7 +308,27 @@ def run_parallel(tasks: List[dict], workspace: str, model: Optional[str] = None,
                     "success": False,
                     "errors": [str(e)],
                     "text": "",
+                    "event_count": 0,
                 })
+
+    # 即時失敗 (event 0 件 = 起動競合の疑い) を逐次リトライする (#1768)
+    retry_tids = [
+        r["task_id"] for r in results
+        if not r.get("success") and r.get("event_count", 0) == 0 and r.get("task_id") in task_by_tid
+    ]
+    for tid in retry_tids:
+        print(f"[parallel] retry {tid} sequentially (immediate-fail suspected)", file=sys.stderr)
+        retry_result = run_task(
+            prompt=task_by_tid[tid],
+            workspace=workspace,
+            model=model,
+            force=force,
+            timeout=timeout,
+            task_id=tid,
+        )
+        results = [retry_result if r.get("task_id") == tid else r for r in results]
+        status = "OK" if retry_result.get("success") else "FAIL"
+        print(f"[parallel] {tid} retry -> {status}", file=sys.stderr)
 
     # Summary
     succeeded = sum(1 for r in results if r.get("success"))
@@ -430,7 +478,10 @@ def main():
         parser.add_argument("--workspace", "-w", default=os.getcwd())
         parser.add_argument("--model", "-m", help="Model name")
         parser.add_argument("--no-force", action="store_true")
-        parser.add_argument("--max-workers", type=int, default=4)
+        parser.add_argument("--max-workers", type=int, default=2,
+                            help="同時実行数 (既定 2 — cursor-agent 起動競合回避, #1768)")
+        parser.add_argument("--stagger", type=float, default=4.0,
+                            help="タスク投入間隔 秒 (既定 4.0, #1768)")
         parser.add_argument("--timeout", type=int, default=600)
         args = parser.parse_args()
 
@@ -446,6 +497,7 @@ def main():
             force=not args.no_force,
             max_workers=args.max_workers,
             timeout=args.timeout,
+            stagger_seconds=args.stagger,
         )
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return
