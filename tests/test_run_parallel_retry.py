@@ -64,7 +64,8 @@ def test_no_retry_when_all_succeed() -> None:
         )
 
     assert result["summary"]["succeeded"] == 3
-    assert calls == ["t0", "t1", "t2"]  # リトライなし
+    assert sorted(calls) == ["t0", "t1", "t2"]  # 並列完了順は非決定的
+    assert len(calls) == 3  # リトライなし
 
 
 def test_fail_with_events_is_not_retried() -> None:
