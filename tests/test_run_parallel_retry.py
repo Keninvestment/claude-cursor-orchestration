@@ -46,7 +46,7 @@ def test_immediate_fail_is_retried_sequentially() -> None:
     assert result["summary"]["succeeded"] == 2
     assert result["summary"]["failed"] == 0
     assert calls.count("t1") == 2  # 初回 + リトライ
-    mock_sleep.assert_called()  # stagger が呼ばれている
+    mock_sleep.assert_called_once_with(4.0)  # stagger が指定秒数で呼ばれている
 
 
 def test_no_retry_when_all_succeed() -> None:

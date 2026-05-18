@@ -309,6 +309,7 @@ def run_parallel(tasks: List[dict], workspace: str, model: Optional[str] = None,
                     "errors": [str(e)],
                     "text": "",
                     "event_count": 0,
+                    "stderr": "",
                 })
 
     # 即時失敗 (event 0 件 = 起動競合の疑い) を逐次リトライする (#1768)
