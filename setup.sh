@@ -255,13 +255,13 @@ DISPATCH="python3 ${REPO_DIR}/src/cursor_dispatch.py"
 ## Pipeline
 
 1. **Phase 0 - Conception**: Clarify requirements with user
-2. **Phase 1 - Design**: Create design, dispatch review to Cursor (\`--mode plan\`)
+2. **Phase 1 - Design**: Create design, dispatch review to Cursor (\`--mode plan --model claude-opus-4-8-thinking-high\`)
 3. **Phase 2 - Implementation**: Split into independent tasks, dispatch in parallel
    \`\`\`bash
-   \$DISPATCH parallel --workspace \$PWD --tasks '["task1", "task2"]' --model composer-2-fast
+   \$DISPATCH parallel --workspace \$PWD --tasks '["task1", "task2"]' --model composer-2.5-fast
    \`\`\`
 4. **Phase 3 - Integration**: Review all generated code for conflicts
-5. **Phase 4 - Quality Review**: Dispatch 6 parallel review tasks
+5. **Phase 4 - Quality Review**: Dispatch 6 parallel review tasks (\`--model gpt-5.5-high\`)
 6. **Phase 5 - Fixes**: Dispatch fix tasks based on review findings
 7. **Phase 6 - E2E Testing**: Dispatch test execution
 8. **Phase 7 - Deploy**: Handle deployment directly (gcloud, etc.)
@@ -270,14 +270,14 @@ DISPATCH="python3 ${REPO_DIR}/src/cursor_dispatch.py"
 ## Single Task Dispatch
 
 \`\`\`bash
-\$DISPATCH "<prompt>" --workspace \$PWD --model composer-2-fast
+\$DISPATCH "<prompt>" --workspace \$PWD --model composer-2.5-fast
 \`\`\`
 
 ## Important
 
 - Always use \`--workspace\` to specify the project directory
-- Use \`composer-2-fast\` for implementation speed
-- Use analysis models for code review depth
+- Use \`composer-2.5-fast\` for implementation speed
+- Use \`gpt-5.5-high\` (or \`claude-opus-4-8-thinking-high\` for design) for code review depth
 - Check \`result.success\` and \`result.has_question\` in the JSON output
 - If Cursor asks a question, answer it and resume with \`--resume <session_id>\`
 SKILLEOF
