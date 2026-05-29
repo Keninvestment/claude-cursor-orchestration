@@ -28,7 +28,7 @@ You are an orchestrator that delegates coding work to Cursor Agent via CursorACP
 DISPATCH="python3 /path/to/cursor_dispatch.py"
 
 # Single task
-$DISPATCH "<prompt>" --workspace <path> --model composer-2-fast
+$DISPATCH "<prompt>" --workspace <path> --model composer-2.5-fast
 
 # Parallel tasks
 $DISPATCH parallel --workspace <path> \
@@ -47,13 +47,14 @@ $DISPATCH "<prompt>" --workspace <path> --a2a --a2a-max-rounds 5
 
 ### Phase 1: Design + Review
 - Create a design document
-- Dispatch to Cursor Agent with a code-analysis model for review
+- Dispatch to Cursor Agent with a deep-reasoning model for review
 - Mode: `--mode plan` (read-only)
+- Model: `claude-opus-4-8-thinking-high` (Opus 4.8 1M Thinking)
 
 ### Phase 2: Parallel Implementation
 - Split work into independent file/module boundaries
 - Dispatch 2-4 tasks in parallel via `parallel` mode
-- Model: `composer-2-fast` (speed-optimized)
+- Model: `composer-2.5-fast` (speed-optimized)
 
 ### Phase 3: Integration
 - Claude Code reviews all generated code
@@ -63,7 +64,7 @@ $DISPATCH "<prompt>" --workspace <path> --a2a --a2a-max-rounds 5
 ### Phase 4: Quality Review (6 parallel)
 - Dispatch 6 independent code review tasks
 - Each reviews a different aspect: security, performance, style, tests, types, docs
-- Model: analysis-optimized model
+- Model: `gpt-5.5-high` (GPT-5.5 1M High, analysis-optimized)
 
 ### Phase 5: Fixes
 - Aggregate review findings
@@ -85,9 +86,10 @@ $DISPATCH "<prompt>" --workspace <path> --a2a --a2a-max-rounds 5
 
 | Task Type | Model | Reason |
 |-----------|-------|--------|
-| Implementation | composer-2-fast | Speed |
-| Code Review | analysis model | Depth |
-| Planning | Claude (self) | Context |
+| Implementation | composer-2.5-fast | Composer 2.5 (latest), speed |
+| Code Review | gpt-5.5-high | GPT-5.5 1M High, depth |
+| Planning / design review | claude-opus-4-8-thinking-high | Opus 4.8 1M Thinking, reasoning |
+| Orchestration | Claude (self) | Context |
 ```
 
 ## How It Works

@@ -10,7 +10,7 @@ set -euo pipefail
 
 CURSOR_AGENT="${CURSOR_AGENT_BIN:-$HOME/.local/bin/cursor-agent}"
 DEFAULT_WORKSPACE="${CURSOR_WORKSPACE:-$(pwd)}"
-DEFAULT_MODEL="${CURSOR_MODEL:-}"  # e.g. "composer-2-fast", leave empty for default
+DEFAULT_MODEL="${CURSOR_MODEL:-}"  # e.g. "composer-2.5-fast", leave empty for default
 TIMEOUT="${CURSOR_TIMEOUT:-600}"   # seconds
 
 # Colors
@@ -34,14 +34,14 @@ Commands:
 
 Options:
   --workspace <path>    Working directory (default: current dir)
-  --model <model>       Model to use (e.g. composer-2-fast)
+  --model <model>       Model to use (e.g. composer-2.5-fast)
   --force               Auto-approve all tool calls
   --plan                Use plan mode (read-only analysis)
   --timeout <seconds>   Timeout (default: 600)
 
 Examples:
   ./orchestrator.sh run "Fix the failing tests in src/api/"
-  ./orchestrator.sh run --model composer-2-fast --force "Refactor auth module"
+  ./orchestrator.sh run --model composer-2.5-fast --force "Refactor auth module"
   ./orchestrator.sh run-json "Add error handling to utils.ts"
   ./orchestrator.sh session abc123 "Now add tests for that change"
 EOF

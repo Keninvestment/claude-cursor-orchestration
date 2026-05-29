@@ -342,7 +342,7 @@ Cursor Agent: ░░░░████████░░░░██████
 ```bash
 python3 cursor_dispatch.py "Fix the failing tests in src/auth/" \
   --workspace /path/to/project \
-  --model composer-2-fast
+  --model composer-2.5-fast
 ```
 
 **出力（JSON）：**
@@ -365,7 +365,7 @@ python3 cursor_dispatch.py parallel \
   --workspace /path/to/project \
   --tasks '["Implement auth in src/auth/", "Add tests in tests/", "Update docs in docs/"]' \
   --max-workers 3 \
-  --model composer-2-fast
+  --model composer-2.5-fast
 ```
 
 **出力（JSON）：**
