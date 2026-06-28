@@ -49,7 +49,7 @@ $DISPATCH "<prompt>" --workspace <path> --a2a --a2a-max-rounds 5
 - Create a design document
 - Dispatch to Cursor Agent with a deep-reasoning model for review
 - Mode: `--mode plan` (read-only)
-- Model: `claude-opus-4-8-thinking-high` (Opus 4.8 1M Thinking)
+- Model: `claude-opus-4-7-thinking-high` (Opus 4.7 1M High Thinking)
 
 ### Phase 2: Parallel Implementation
 - Split work into independent file/module boundaries
@@ -88,7 +88,7 @@ $DISPATCH "<prompt>" --workspace <path> --a2a --a2a-max-rounds 5
 |-----------|-------|--------|
 | Implementation | composer-2.5-fast | Composer 2.5 (latest), speed |
 | Code Review | gpt-5.5-high | GPT-5.5 1M High, depth |
-| Planning / design review | claude-opus-4-8-thinking-high | Opus 4.8 1M Thinking, reasoning |
+| Planning / design review | claude-opus-4-7-thinking-high | Opus 4.7 1M High Thinking, reasoning |
 | Orchestration | Claude (self) | Context |
 ```
 
